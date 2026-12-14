@@ -52,6 +52,8 @@ The generated Inertia middleware shares `environment` and `breadcrumbs` props, a
 
 The Activity Log integration also adds a serialized `full_name` attribute to the host `User` model and the `getActivityLogUserName()`, `getActivityLogEmail()`, and `getActivityLogUser()` methods used by activity-log records.
 
+The installer adds `laravel/horizon`, runs `horizon:install`, and rewrites the published `HorizonServiceProvider` gate so `viewHorizon` requires the `admin-portal-horizon-view` permission (`DcodeStarterKitPermissions::HORIZON_VIEW`). The seeder grants it to the `Admin` role. Horizon needs a Redis queue connection.
+
 The installer configures Spatie Laravel Health in the host application, publishes its config and result migration, registers `HealthServiceProvider` with database, cache, Redis, and disk-space checks, and adds the public `health` JSON endpoint. Review that endpoint and the published notification settings before production use.
 
 The installer configures Bugsnag in the host application by publishing `config/bugsnag.php`, registering `BugsnagServiceProvider`, adding the `bugsnag` channel to the default daily log stack, and installing the OOM bootstrapper. Set `BUGSNAG_API_KEY` and any deployment-specific options in the host environment; never copy credentials into the application source.

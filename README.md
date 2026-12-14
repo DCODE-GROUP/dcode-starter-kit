@@ -58,6 +58,8 @@ The generated Inertia middleware shares the current application environment, aut
 
 The installer also adds host-owned administrative audit logging. Requests to generated `/admin/*` routes are recorded in `audit_logs`, with configurable six-month retention in `config/auditing.php`; `garbage-collect:audit-logs` is scheduled daily. The audit middleware is permission-model neutral and does not depend on the old project-starter role hierarchy.
 
+The installer installs Laravel Horizon with `php artisan horizon:install` and registers the published `HorizonServiceProvider`. Its `viewHorizon` gate is rewritten to check the `admin-portal-horizon-view` permission (`DcodeStarterKitPermissions::HORIZON_VIEW`), which the seeder creates and grants to the `Admin` role. Horizon requires a Redis queue connection, so review `config/horizon.php` and your queue settings.
+
 The installer configures Spatie Laravel Health with host-owned `HealthServiceProvider`, `config/health.php`, and health-result migrations. It registers database, cache, Redis, and disk-space checks and exposes the JSON results at the public `health` route. Review the endpoint exposure and health notification settings for the deployment environment.
 
 The installer configures Bugsnag using the host application's published `config/bugsnag.php`, registers `BugsnagServiceProvider`, adds a `bugsnag` logging channel to the default daily stack, and installs the Bugsnag OOM bootstrapper. Set `BUGSNAG_API_KEY` and other Bugsnag options in the host environment; no credentials or project-specific identifiers are copied by the package.
@@ -77,6 +79,7 @@ The command adds these regular Composer dependencies:
 - `dcodegroup/laravel-dsg-table`
 - `dcodegroup/laravel-attachments-backend`
 - `laravel/fortify`
+- `laravel/horizon`
 - `laravel/sanctum`
 - `spatie/cpu-load-health-check`
 - `spatie/laravel-health`

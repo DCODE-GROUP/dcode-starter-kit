@@ -22,6 +22,7 @@ use DcodeStarterKit\DcodeStarterKit\Actions\SetupDefaultUsersMigration;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupFortifySanctum;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupGithub;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupHealth;
+use DcodeStarterKit\DcodeStarterKit\Actions\SetupHorizon;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupLoginLink;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupMacroServiceProvider;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupPhpstanConfig;
@@ -55,6 +56,7 @@ class InstallCommand extends Command
         PublishAttachmentMigrations $attachmentMigrations,
         SetupAttachments $attachments,
         SetupUserManagement $userManagement,
+        SetupHorizon $horizon,
         SetupLoginLink $loginLink,
         SetupHealth $health,
         SetupSlack $slack,
@@ -317,6 +319,19 @@ class InstallCommand extends Command
         }
 
         $this->info('User and role management configured successfully.');
+
+        if (! $horizon->setup(
+            base_path(),
+            function (string $output): void {
+                $this->output->write($output);
+            },
+        )) {
+            $this->error('Dcode Starter Kit installation failed during '.SetupHorizon::STEP.'.');
+
+            return self::FAILURE;
+        }
+
+        $this->info('Horizon configured successfully.');
 
         if (! $loginLink->setup(
             base_path(),

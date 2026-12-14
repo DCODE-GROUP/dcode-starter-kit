@@ -19,6 +19,7 @@ use DcodeStarterKit\DcodeStarterKit\Actions\SetupComposerHooks;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupDefaultUsersMigration;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupFortifySanctum;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupHealth;
+use DcodeStarterKit\DcodeStarterKit\Actions\SetupHorizon;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupLoginLink;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupMacroServiceProvider;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupPhpstanConfig;
@@ -119,6 +120,10 @@ it('registers the install artisan command', function () {
     $loginLink = Mockery::mock(SetupLoginLink::class);
     $loginLink->allows('setup')->andReturn(true);
     app()->instance(SetupLoginLink::class, $loginLink);
+
+    $horizon = Mockery::mock(SetupHorizon::class);
+    $horizon->allows('setup')->andReturn(true);
+    app()->instance(SetupHorizon::class, $horizon);
 
     $health = Mockery::mock(SetupHealth::class);
     $health->allows('setup')->andReturn(true);

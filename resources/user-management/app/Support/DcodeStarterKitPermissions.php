@@ -27,6 +27,8 @@ final class DcodeStarterKitPermissions
 
     public const string ROLES_DELETE = 'admin-portal-roles-permissions-delete';
 
+    public const string HORIZON_VIEW = 'admin-portal-horizon-view';
+
     /** @return list<string> */
     public static function all(): array
     {
