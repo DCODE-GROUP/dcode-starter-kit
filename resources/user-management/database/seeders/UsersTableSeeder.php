@@ -13,7 +13,7 @@ class UsersTableSeeder extends Seeder
     public function run(): void
     {
         $adminRole = Role::query()->firstOrCreate([
-            'name' => 'Admin',
+            'name' => Role::ADMIN,
             'guard_name' => 'web',
         ]);
 

@@ -21,7 +21,7 @@ class PermissionsAndRolesTableSeeder extends Seeder
             ]));
 
         $adminRole = Role::query()->firstOrCreate([
-            'name' => 'Admin',
+            'name' => Role::ADMIN,
             'guard_name' => 'web',
         ]);
 
