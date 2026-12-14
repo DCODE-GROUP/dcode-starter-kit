@@ -26,13 +26,48 @@ class SetupDefaultUsersMigration
                 throw new RuntimeException('Unable to update the default users migration.');
             }
 
-            $output("Default users migration configured.\n");
+            $this->copyFactory($workingDirectory);
+
+            $output("Default users migration and factory configured.\n");
 
             return true;
         } catch (RuntimeException $exception) {
             $output($exception->getMessage()."\n");
 
             return false;
+        }
+    }
+
+    private function copyFactory(string $workingDirectory): void
+    {
+        $source = dirname(__DIR__, 2).'/resources/users/database/factories/UserFactory.php';
+        $target = $workingDirectory.'/database/factories/UserFactory.php';
+        $replacement = file_get_contents($source);
+
+        if (! is_string($replacement)) {
+            throw new RuntimeException('The starter user factory source is missing.');
+        }
+
+        if (is_file($target)) {
+            $existing = file_get_contents($target);
+
+            if (! is_string($existing)) {
+                throw new RuntimeException('Unable to read database/factories/UserFactory.php.');
+            }
+
+            if (str_contains($existing, '// Dcode Starter Kit user factory')) {
+                return;
+            }
+
+            if (preg_match("/['\"]name['\"]\\s*=>\\s*fake\\(\\)->name\\(\\)/", $existing) !== 1) {
+                throw new RuntimeException('Refusing to replace customised database/factories/UserFactory.php. Update it to match the starter users table (first_name, last_name, active) manually, then rerun.');
+            }
+        } elseif (! is_dir(dirname($target)) && ! mkdir(dirname($target), 0755, true) && ! is_dir(dirname($target))) {
+            throw new RuntimeException('Unable to create the database/factories directory.');
+        }
+
+        if (file_put_contents($target, $replacement) === false) {
+            throw new RuntimeException('Unable to update database/factories/UserFactory.php.');
         }
     }
 

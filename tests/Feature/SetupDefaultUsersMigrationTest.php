@@ -74,3 +74,44 @@ it('does not change an ambiguous migration set', function () {
     }))->toBeFalse()
         ->and(implode('', $messages))->toContain('Unable to identify one default users migration');
 });
+
+it('creates a user factory matching the starter users table', function () {
+    $directory = usersMigrationFixture();
+
+    expect((new SetupDefaultUsersMigration)->setup($directory, fn () => null))->toBeTrue();
+
+    $factory = (string) file_get_contents($directory.'/database/factories/UserFactory.php');
+
+    expect($factory)
+        ->toContain("'first_name' => fake()->firstName()")
+        ->toContain("'last_name' => fake()->lastName()")
+        ->toContain("'active' => true")
+        ->not->toContain("'name' =>");
+});
+
+it('replaces the default Laravel user factory and is idempotent', function () {
+    $directory = usersMigrationFixture();
+    mkdir($directory.'/database/factories', 0777, true);
+    file_put_contents($directory.'/database/factories/UserFactory.php', "<?php\n\nclass UserFactory\n{\n    public function definition(): array\n    {\n        return ['name' => fake()->name()];\n    }\n}\n");
+    $action = new SetupDefaultUsersMigration;
+
+    expect($action->setup($directory, fn () => null))->toBeTrue()
+        ->and(file_get_contents($directory.'/database/factories/UserFactory.php'))->toContain("'first_name'");
+
+    $first = (string) file_get_contents($directory.'/database/factories/UserFactory.php');
+
+    expect($action->setup($directory, fn () => null))->toBeTrue()
+        ->and(file_get_contents($directory.'/database/factories/UserFactory.php'))->toBe($first);
+});
+
+it('refuses to replace a customised user factory', function () {
+    $directory = usersMigrationFixture();
+    mkdir($directory.'/database/factories', 0777, true);
+    file_put_contents($directory.'/database/factories/UserFactory.php', "<?php\n\nclass UserFactory {}\n");
+    $messages = [];
+
+    expect((new SetupDefaultUsersMigration)->setup($directory, function (string $message) use (&$messages): void {
+        $messages[] = $message;
+    }))->toBeFalse()
+        ->and(implode('', $messages))->toContain('Refusing to replace customised database/factories/UserFactory.php');
+});
