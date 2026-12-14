@@ -27,5 +27,7 @@ jobs:
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
       - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prepare environment
+        run: cp .env.pipelines .env
       - name: Run application tests
         run: vendor/bin/pest --colors

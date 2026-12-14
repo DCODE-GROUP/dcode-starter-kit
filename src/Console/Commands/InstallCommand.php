@@ -26,6 +26,7 @@ use DcodeStarterKit\DcodeStarterKit\Actions\SetupHorizon;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupLoginLink;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupMacroServiceProvider;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupPhpstanConfig;
+use DcodeStarterKit\DcodeStarterKit\Actions\SetupPipelinesEnvironment;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupSlack;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupSpatiePermission;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupUserManagement;
@@ -61,6 +62,7 @@ class InstallCommand extends Command
         SetupHealth $health,
         SetupSlack $slack,
         SetupGithub $github,
+        SetupPipelinesEnvironment $pipelinesEnvironment,
         RunDcodeStarterKitDatabaseSetup $databaseSetup,
         RunPint $pint,
     ): int {
@@ -384,6 +386,19 @@ class InstallCommand extends Command
         }
 
         $this->info('GitHub workflows and contribution templates configured successfully.');
+
+        if (! $pipelinesEnvironment->setup(
+            base_path(),
+            function (string $output): void {
+                $this->output->write($output);
+            },
+        )) {
+            $this->error('Dcode Starter Kit installation failed during '.SetupPipelinesEnvironment::STEP.'.');
+
+            return self::FAILURE;
+        }
+
+        $this->info('Pipelines environment configured successfully.');
 
         if (! $frontend->install(base_path(), function (string $output): void {
             $this->output->write($output);

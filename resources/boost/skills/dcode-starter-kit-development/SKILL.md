@@ -54,6 +54,8 @@ The Activity Log integration also adds a serialized `full_name` attribute to the
 
 The installer adds `laravel/horizon`, runs `horizon:install`, and rewrites the published `HorizonServiceProvider` gate so `viewHorizon` requires the `admin-portal-horizon-view` permission (`DcodeStarterKitPermissions::HORIZON_VIEW`). The seeder grants it to the `Admin` role. Horizon needs a Redis queue connection.
 
+The installer creates `.env.pipelines` for CI with a generated `APP_KEY`; `APP_NAME` comes from `.env`/`.env.example` (or the directory name), and `APP_URL` and `MAIL_FROM_ADDRESS` are derived from its slug. The test workflow copies it to `.env`. An existing file is never overwritten.
+
 The installer configures Spatie Laravel Health in the host application, publishes its config and result migration, registers `HealthServiceProvider` with database, cache, Redis, and disk-space checks, and adds the public `health` JSON endpoint. Review that endpoint and the published notification settings before production use.
 
 The installer configures Bugsnag in the host application by publishing `config/bugsnag.php`, registering `BugsnagServiceProvider`, adding the `bugsnag` channel to the default daily log stack, and installing the OOM bootstrapper. Set `BUGSNAG_API_KEY` and any deployment-specific options in the host environment; never copy credentials into the application source.
