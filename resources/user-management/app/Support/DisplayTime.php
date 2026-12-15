@@ -16,6 +16,18 @@ use Illuminate\Support\Facades\Auth;
  */
 final class DisplayTime
 {
+    /** A time to the second, such as 01/12/2026, 03:04:05. */
+    public const string FORMAT = 'd/m/Y, H:i:s';
+
+    /** A time to the minute, such as 01/12/2026, 03:04. */
+    public const string FORMAT_TO_MINUTE = 'd/m/Y, H:i';
+
+    /** A time to the minute with its zone, such as 01/12/2026, 14:04 AEDT. */
+    public const string FORMAT_WITH_ZONE = 'd/m/Y, H:i T';
+
+    /** The time of day alone, such as 03:04. */
+    public const string FORMAT_CLOCK = 'H:i';
+
     /** @var list<string>|null */
     private static ?array $zones = null;
 
@@ -24,7 +36,7 @@ final class DisplayTime
      */
     public static function format(?DateTimeInterface $time, ?string $timezone = null): ?string
     {
-        return self::zoned($time, $timezone)?->format('d/m/Y, H:i:s');
+        return self::zoned($time, $timezone)?->format(self::FORMAT);
     }
 
     /**
@@ -32,7 +44,7 @@ final class DisplayTime
      */
     public static function formatToMinute(?DateTimeInterface $time, ?string $timezone = null): ?string
     {
-        return self::zoned($time, $timezone)?->format('d/m/Y, H:i');
+        return self::zoned($time, $timezone)?->format(self::FORMAT_TO_MINUTE);
     }
 
     /**
@@ -40,7 +52,7 @@ final class DisplayTime
      */
     public static function withZone(?DateTimeInterface $time, ?string $timezone = null): ?string
     {
-        return self::zoned($time, $timezone)?->format('d/m/Y, H:i T');
+        return self::zoned($time, $timezone)?->format(self::FORMAT_WITH_ZONE);
     }
 
     /**
@@ -48,7 +60,7 @@ final class DisplayTime
      */
     public static function clock(?DateTimeInterface $time, ?string $timezone = null): ?string
     {
-        return self::zoned($time, $timezone)?->format('H:i');
+        return self::zoned($time, $timezone)?->format(self::FORMAT_CLOCK);
     }
 
     /**

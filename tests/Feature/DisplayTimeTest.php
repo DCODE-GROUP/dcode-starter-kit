@@ -26,6 +26,13 @@ it('writes times in the display timezone of the application, with or without the
         ->and($time->getTimezone()->getName())->toBe('UTC');
 });
 
+it('exposes the formats it writes times in', function (): void {
+    expect(DisplayTime::FORMAT)->toBe('d/m/Y, H:i:s')
+        ->and(DisplayTime::FORMAT_TO_MINUTE)->toBe('d/m/Y, H:i')
+        ->and(DisplayTime::FORMAT_WITH_ZONE)->toBe('d/m/Y, H:i T')
+        ->and(DisplayTime::FORMAT_CLOCK)->toBe('H:i');
+});
+
 it('prefers the requested zone, then the signed-in user, then the display timezone', function (): void {
     config(['settings.display_timezone' => 'Australia/Melbourne']);
     $time = Carbon::parse('2026-12-01 03:04:05', 'UTC');
