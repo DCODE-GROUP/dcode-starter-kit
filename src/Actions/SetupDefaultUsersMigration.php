@@ -119,6 +119,7 @@ class SetupDefaultUsersMigration
             .$columnIndent."\$table->timestamp('email_verified_at')->nullable();\n"
             .$columnIndent."\$table->string('password');\n"
             .$columnIndent."\$table->boolean('active')->default(0);\n"
+            .$columnIndent."\$table->string('timezone', 64)->nullable();\n"
             .$columnIndent."\$table->rememberToken();\n"
             .$columnIndent."\$table->string('profile_photo_path', 2048)->nullable();\n"
             .$columnIndent."\$table->lastModifiedFields();\n"

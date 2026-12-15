@@ -32,6 +32,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'active' => true,
+            'timezone' => 'Australia/Melbourne',
             'remember_token' => Str::random(10),
         ];
     }

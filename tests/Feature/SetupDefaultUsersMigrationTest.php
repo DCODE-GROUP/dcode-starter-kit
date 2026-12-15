@@ -47,6 +47,7 @@ it('updates only the users table in the default users migration', function () {
 
     expect($migration)
         ->toContain("\$table->string('first_name');")
+        ->toContain("\$table->string('timezone', 64)->nullable();")
         ->toContain('$table->lastModifiedFields();')
         ->toContain("Schema::create('password_reset_tokens', function (Blueprint \$table) {")
         ->toContain("Schema::create('sessions', function (Blueprint \$table) {")
@@ -86,6 +87,7 @@ it('creates a user factory matching the starter users table', function () {
         ->toContain("'first_name' => fake()->firstName()")
         ->toContain("'last_name' => fake()->lastName()")
         ->toContain("'active' => true")
+        ->toContain("'timezone' => 'Australia/Melbourne'")
         ->not->toContain("'name' =>");
 });
 

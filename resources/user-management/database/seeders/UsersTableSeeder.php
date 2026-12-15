@@ -24,11 +24,15 @@ class UsersTableSeeder extends Seeder
                 'last_name' => 'Admin',
                 'password' => Hash::make('Dcode123!!'),
                 'active' => true,
-                'email_verified_at' => now(),
+                'timezone' => 'Australia/Melbourne',
             ],
         );
 
-        $admin->forceFill(['active' => true])->save();
+        $admin->forceFill([
+            'active' => true,
+            'timezone' => $admin->timezone ?? 'Australia/Melbourne',
+            'email_verified_at' => $admin->email_verified_at ?? now(),
+        ])->save();
         $admin->syncRoles([$adminRole]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

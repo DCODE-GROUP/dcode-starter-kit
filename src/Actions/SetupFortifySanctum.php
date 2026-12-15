@@ -128,8 +128,18 @@ class SetupFortifySanctum
             }
         }
 
-        if (! str_contains($contents, "'first_name'")) {
-            $fillableFields = "\n        'first_name',\n        'middle_name',\n        'last_name',\n        'active',";
+        $missingFields = array_filter(
+            ['first_name', 'middle_name', 'last_name', 'active', 'timezone'],
+            static fn (string $field): bool => ! str_contains($contents, "'{$field}'"),
+        );
+
+        if ($missingFields !== []) {
+            $fillableFields = '';
+
+            foreach ($missingFields as $field) {
+                $fillableFields .= "\n        '{$field}',";
+            }
+
             $contents = preg_replace(
                 '/(protected\s+\$fillable\s*=\s*\[)/',
                 "$1{$fillableFields}",

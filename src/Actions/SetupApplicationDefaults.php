@@ -16,6 +16,8 @@ class SetupApplicationDefaults
 
     private const string API_LIMITER_MARKER = "RateLimiter::for('api'";
 
+    private const string PREVIOUS_SETTINGS = "<?php\n\nreturn [\n    'default_pagination' => 10,\n];\n";
+
     /** @param callable(string): void $output */
     public function setup(string $workingDirectory, callable $output): bool
     {
@@ -180,8 +182,18 @@ PHP;
         $target = $workingDirectory.'/config/settings.php';
 
         if (is_file($target)) {
-            if (file_get_contents($source) !== file_get_contents($target)) {
+            $existing = file_get_contents($target);
+
+            if ($existing === file_get_contents($source)) {
+                return;
+            }
+
+            if ($existing !== self::PREVIOUS_SETTINGS) {
                 throw new RuntimeException('Refusing to overwrite customised config/settings.php.');
+            }
+
+            if (! copy($source, $target)) {
+                throw new RuntimeException('Unable to update config/settings.php.');
             }
 
             return;
