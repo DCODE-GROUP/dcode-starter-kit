@@ -89,7 +89,7 @@ class SetupActivityLog
             ) ?? $contents;
         }
 
-        if (! str_contains($contents, 'implements HasActivityUser')) {
+        if (preg_match('/\bimplements\b[^{]*\bHasActivityUser\b/', $contents) !== 1) {
             $contents = preg_replace_callback(
                 '/(class\s+User\s+extends\s+[^\{]+)(\{)/',
                 function (array $matches): string {
