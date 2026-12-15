@@ -2,6 +2,11 @@ name: Application Tests
 
 on:
   workflow_call:
+    secrets:
+      dockerhubUser:
+        required: true
+      dockerhubToken:
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -9,25 +14,94 @@ permissions:
 
 jobs:
   tests:
-    name: Pest
+    name: ${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }} - PHP 8.5
     runs-on: self-hosted
     timeout-minutes: 20
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: forge
+          MARIADB_PASSWORD: secret
+          MARIADB_ROOT_PASSWORD: secret
+        ports:
+          - 3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+          --health-start-period=10s
+        credentials:
+          username: ${{ secrets.dockerhubUser || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.dockerhubToken || secrets.DOCKERHUB_TOKEN }}
+      redis:
+        image: redis:8.0
+        ports:
+          - 6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+          --entrypoint redis-server
+        credentials:
+          username: ${{ secrets.dockerhubUser || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.dockerhubToken || secrets.DOCKERHUB_TOKEN }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: "Architecture", shard: 1, shards: 1 }
+          - { suite: "Unit", shard: 1, shards: 1 }
+          - { suite: "Feature", shard: 1, shards: 1 }
+
     steps:
-      - uses: actions/checkout@v6
-      - uses: shivammathur/setup-php@v2
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
           tools: composer:v2
           coverage: none
         env:
           runner: self-hosted
-      - uses: actions/cache@v5
+
+      - uses: actions/checkout@v6
+
+      - name: Copy .env
+        run: php -r "file_exists('.env') || copy('.env.pipelines', '.env');"
+
+      - name: Cache composer dependencies
+        uses: actions/cache@v5
         with:
           path: vendor
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
-      - run: composer install --no-interaction --no-progress --prefer-dist
-      - name: Prepare environment
-        run: cp .env.pipelines .env
-      - name: Run application tests
-        run: vendor/bin/pest --colors
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+        env:
+          APP_ENV: testing
+
+      - name: Generate app key
+        run: php artisan key:generate
+
+      - name: Test (${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }})
+        run: vendor/bin/pest --testsuite=${{ matrix.suite }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --colors
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: ${{ job.services.mariadb.ports['3306'] }}
+          DB_DATABASE: forge
+          DB_USERNAME: root
+          DB_PASSWORD: secret
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: ${{ job.services.redis.ports['6379'] }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-${{ matrix.suite }}-${{ matrix.shard }}
+          path: ./storage/logs

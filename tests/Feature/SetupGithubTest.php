@@ -36,6 +36,12 @@ it('installs host GitHub workflows and contribution templates', function (): voi
         ->and(is_file($this->githubDirectory.'/.github/workflows/pull-request.yml'))->toBeTrue()
         ->and(file_get_contents($this->githubDirectory.'/.github/workflows/ci.yml'))->toContain('runs-on: self-hosted')
         ->and(file_get_contents($this->githubDirectory.'/.github/workflows/ci.yml'))->not->toContain('matrix:')
+        ->and(file_get_contents($this->githubDirectory.'/.github/workflows/run-tests.yml'))->toContain('mariadb:11.4')
+        ->and(file_get_contents($this->githubDirectory.'/.github/workflows/run-tests.yml'))->toContain('redis:8.0')
+        ->and(file_get_contents($this->githubDirectory.'/.github/workflows/run-tests.yml'))->toContain("copy('.env.pipelines', '.env')")
+        ->and(file_get_contents($this->githubDirectory.'/.github/workflows/run-tests.yml'))->toContain('--testsuite=${{ matrix.suite }}')
+        ->and(file_get_contents($this->githubDirectory.'/.github/workflows/pull-request.yml'))->toContain('dockerhubToken: ${{ secrets.DOCKERHUB_TOKEN }}')
+        ->and(file_get_contents($this->githubDirectory.'/.github/workflows/tests.yml'))->toContain('dockerhubUser: ${{ secrets.DOCKERHUB_USERNAME }}')
         ->and(is_file($this->githubDirectory.'/.github/PULL_REQUEST_TEMPLATE.md'))->toBeTrue()
         ->and(is_file($this->githubDirectory.'/.github/dependabot.yml'))->toBeTrue();
 });
