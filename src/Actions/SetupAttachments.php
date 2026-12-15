@@ -212,7 +212,7 @@ class SetupAttachments
             ) ?? $contents;
         }
 
-        if (! str_contains($contents, 'implements HasMediaUser')) {
+        if (preg_match('/\bimplements\b[^{]*\bHasMediaUser\b/', $contents) !== 1) {
             $contents = preg_replace_callback(
                 '/(class\s+User\s+extends\s+[^\{]+)(\{)/',
                 function (array $matches): string {

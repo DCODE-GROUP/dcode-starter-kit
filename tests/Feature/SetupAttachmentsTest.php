@@ -123,3 +123,34 @@ PHP);
     expect($setup->setup($directory, fn () => null))->toBeTrue()
         ->and($setup->setup($directory, fn () => null))->toBeTrue();
 });
+
+it('does not duplicate HasMediaUser when it is not the first implemented interface', function () {
+    $directory = attachmentsSetupFixture();
+    file_put_contents($directory.'/app/Models/User.php', <<<'PHP'
+<?php
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+class User extends Authenticatable implements HasActivityUser, HasMediaUser {
+}
+PHP);
+    file_put_contents($directory.'/config/attachments.php', '<?php return [];');
+    file_put_contents($directory.'/config/media-library.php', <<<'PHP'
+<?php
+
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Spatie\MediaLibrary\Support\PathGenerator\DefaultPathGenerator;
+
+return [
+    'media_model' => Media::class,
+    'path_generator' => DefaultPathGenerator::class,
+];
+PHP);
+
+    expect((new SetupAttachments(fn (): bool => true))->setup($directory, fn () => null))->toBeTrue()
+        ->and(substr_count(file_get_contents($directory.'/app/Models/User.php'), 'HasMediaUser {'))->toBe(1)
+        ->and(file_get_contents($directory.'/app/Models/User.php'))
+        ->toContain('implements HasActivityUser, HasMediaUser {');
+});
