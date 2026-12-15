@@ -46,9 +46,12 @@ it('installs the host Fortify and Sanctum foundation', function () {
         ->toContain('use Laravel\\Sanctum\\HasApiTokens;')
         ->toContain('use Laravel\\Fortify\\TwoFactorAuthenticatable;')
         ->toContain("'first_name'")
+        ->toContain("'timezone'")
         ->and(file_get_contents($directory.'/app/Actions/Fortify/UpdateUserProfileInformation.php'))
         ->toContain("'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],")
         ->toContain("store('profile-photos', 'public')")
+        ->toContain("'timezone' => ['nullable', 'string', Rule::in(DisplayTime::zones())]")
+        ->toContain("array_key_exists('timezone', \$input)")
         ->and($messages)->toContain("Fortify and Sanctum foundation configured.\n");
 });
 
@@ -86,4 +89,18 @@ it('updates Laravel 13 attribute-based user fillable configuration', function ()
 
     expect((new SetupFortifySanctum)->setup($directory, fn () => null))->toBeTrue()
         ->and(file_get_contents($path))->toContain("#[Fillable([\n        'first_name',\n        'middle_name',\n        'last_name',\n        'active',");
+});
+
+it('adds the timezone field to a user model that already has the starter fields', function () {
+    $directory = fortifySanctumFixture();
+    $path = $directory.'/app/Models/User.php';
+    file_put_contents($path, str_replace(
+        "        'name',",
+        "        'name',\n        'first_name',\n        'middle_name',\n        'last_name',\n        'active',",
+        (string) file_get_contents($path),
+    ));
+
+    expect((new SetupFortifySanctum)->setup($directory, fn () => null))->toBeTrue()
+        ->and(file_get_contents($path))->toContain("'timezone'")
+        ->and(substr_count((string) file_get_contents($path), "'first_name'"))->toBe(1);
 });

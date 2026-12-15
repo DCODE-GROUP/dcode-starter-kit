@@ -48,6 +48,12 @@ return [
         'password' => 'Password',
         'name' => 'Name',
         'saved' => 'Profile saved.',
+        'timezone' => [
+            'label' => 'Time zone',
+            'hint' => 'Times in the application are shown in this time zone.',
+            'default' => 'The application default (:zone)',
+            'use_browser' => 'Use my browser\'s time zone (:zone)',
+        ],
         'password_saved' => 'Password updated.',
         'current_password' => 'Current password',
         'new_password' => 'New password',

@@ -17,6 +17,9 @@ jobs:
 
   call-workflow-tests:
     uses: ./.github/workflows/run-tests.yml
+    secrets:
+      dockerhubUser: ${{ secrets.DOCKERHUB_USERNAME }}
+      dockerhubToken: ${{ secrets.DOCKERHUB_TOKEN }}
 
   ci-passed:
     name: CI passed

@@ -18,10 +18,13 @@ use DcodeStarterKit\DcodeStarterKit\Actions\SetupBugsnag;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupComposerHooks;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupDefaultUsersMigration;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupFortifySanctum;
+use DcodeStarterKit\DcodeStarterKit\Actions\SetupGithub;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupHealth;
+use DcodeStarterKit\DcodeStarterKit\Actions\SetupHorizon;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupLoginLink;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupMacroServiceProvider;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupPhpstanConfig;
+use DcodeStarterKit\DcodeStarterKit\Actions\SetupPipelinesEnvironment;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupSlack;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupSpatiePermission;
 use DcodeStarterKit\DcodeStarterKit\Actions\SetupUserManagement;
@@ -95,9 +98,21 @@ beforeEach(function () {
     $loginLink->allows('setup')->andReturn(true);
     app()->instance(SetupLoginLink::class, $loginLink);
 
+    $horizon = Mockery::mock(SetupHorizon::class);
+    $horizon->allows('setup')->andReturn(true);
+    app()->instance(SetupHorizon::class, $horizon);
+
     $health = Mockery::mock(SetupHealth::class);
     $health->allows('setup')->andReturn(true);
     app()->instance(SetupHealth::class, $health);
+
+    $pipelinesEnvironment = Mockery::mock(SetupPipelinesEnvironment::class);
+    $pipelinesEnvironment->allows('setup')->andReturn(true);
+    app()->instance(SetupPipelinesEnvironment::class, $pipelinesEnvironment);
+
+    $github = Mockery::mock(SetupGithub::class);
+    $github->allows('setup')->andReturn(true);
+    app()->instance(SetupGithub::class, $github);
 
     $slack = Mockery::mock(SetupSlack::class);
     $slack->allows('setup')->andReturn(true);
@@ -143,6 +158,7 @@ it('installs runtime and development dependencies with Composer from the applica
                 'dcodegroup/laravel-attachments-backend',
                 'dcodegroup/laravel-cloudfront-url-signer',
                 'laravel/fortify',
+                'laravel/horizon',
                 'laravel/sanctum',
                 'laravel/slack-notification-channel',
                 'league/flysystem-aws-s3-v3',

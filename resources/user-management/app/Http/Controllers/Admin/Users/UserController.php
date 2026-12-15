@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\User\StoreRequest;
 use App\Http\Requests\Admin\User\UpdateRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\DisplayTime;
 use Dcodegroup\LaravelDsgTable\Facades\DsgTable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class UserController extends Controller
         return Inertia::render('Admin/Users/CreateEdit', [
             'user' => null,
             'roles' => Role::query()->orderBy('name')->get(['id', 'name']),
+            ...$this->timezoneProps(),
             'title' => 'Create user',
         ]);
     }
@@ -47,6 +49,7 @@ class UserController extends Controller
         return Inertia::render('Admin/Users/CreateEdit', [
             'user' => $user->load('roles'),
             'roles' => Role::query()->orderBy('name')->get(['id', 'name']),
+            ...$this->timezoneProps(),
             'title' => 'Edit user',
         ]);
     }
@@ -124,6 +127,18 @@ class UserController extends Controller
             'message' => 'User deleted successfully.',
             'type' => 'success',
         ]);
+    }
+
+    /** @return array{timezones: list<array{id: string, value: string, label: string}>, default_timezone: string} */
+    private function timezoneProps(): array
+    {
+        return [
+            'timezones' => array_map(
+                fn (string $zone): array => ['id' => $zone, 'value' => $zone, 'label' => $zone],
+                DisplayTime::zones(),
+            ),
+            'default_timezone' => (string) config('settings.display_timezone'),
+        ];
     }
 
     private function updateProfilePhoto(User $user, mixed $profilePhoto, bool $remove = false): void

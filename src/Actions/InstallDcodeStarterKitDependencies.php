@@ -22,6 +22,7 @@ class InstallDcodeStarterKitDependencies
         'dcodegroup/laravel-attachments-backend',
         'dcodegroup/laravel-cloudfront-url-signer',
         'laravel/fortify',
+        'laravel/horizon',
         'laravel/sanctum',
         'laravel/slack-notification-channel',
         'league/flysystem-aws-s3-v3',

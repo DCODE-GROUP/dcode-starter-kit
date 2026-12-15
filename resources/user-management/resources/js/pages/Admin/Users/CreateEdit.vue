@@ -42,6 +42,16 @@
                                 required-label
                                 size="sm"
                             />
+                            <DsgInputSelect
+                                v-model="selectedTimezone"
+                                :options="timezoneOptions"
+                                label="Time zone"
+                                :errors="form.errors.timezone"
+                                :allow-empty="false"
+                                :validate-on-load="false"
+                                searchable
+                                size="sm"
+                            />
                             <div class="grid gap-3 lg:grid-cols-2">
                                 <DsgInput
                                     v-model="form.password"
@@ -142,10 +152,18 @@ interface User {
     active: boolean;
     roles?: Role[];
     profile_photo_path?: string | null;
+    timezone?: string | null;
+}
+interface TimezoneOption {
+    id: string | number;
+    label: string;
+    value: string | number;
 }
 const props = defineProps<{
     user: User | null;
     roles: Role[];
+    timezones: TimezoneOption[];
+    default_timezone: string;
     title: string;
 }>();
 const page = usePage<{ auth: { permissions?: string[] } }>();
@@ -166,12 +184,23 @@ const form = useForm({
     middle_name: user?.middle_name ?? "",
     last_name: user?.last_name ?? "",
     email: user?.email ?? "",
+    timezone: user?.timezone ?? "",
     password: "",
     password_confirmation: "",
     active: user?.active ?? true,
     role_ids: user?.roles?.map((role) => role.id) ?? ([] as number[]),
     profile_photo: null as File | null,
     remove_profile_photo: false,
+});
+const defaultTimezoneOption = computed<TimezoneOption>(() => ({
+    id: "",
+    value: "",
+    label: `The application default (${props.default_timezone})`,
+}));
+const timezoneOptions = computed<TimezoneOption[]>(() => [defaultTimezoneOption.value, ...props.timezones]);
+const selectedTimezone = computed<TimezoneOption>({
+    get: () => timezoneOptions.value.find((option) => option.value === form.timezone) ?? defaultTimezoneOption.value,
+    set: (option) => (form.timezone = option ? String(option.value) : ""),
 });
 const selectedRoles = computed({
     get: () => roleOptions.filter((role) => form.role_ids.includes(role.id)),

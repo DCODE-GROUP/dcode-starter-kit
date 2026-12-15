@@ -34,13 +34,13 @@ The generated authentication, dashboard, profile, and password controllers plus 
 
 The installer also creates `app/Providers/MacroServiceProvider.php`, registers it in `bootstrap/providers.php`, and defines the reusable `Blueprint::lastModifiedFields()` macro. The macro adds nullable `created_by` and `updated_by` foreign keys referencing `users.id`. User and role models receive `Dcodegroup\ActivityLog\Support\Traits\LastModifiedBy` from the Activity Log package, which records the authenticated creator/updater. Existing customised providers are never overwritten.
 
-It updates the fresh application's default users migration to add `first_name`, nullable `middle_name`, `last_name`, nullable `username`, `active`, `profile_photo_path`, `lastModifiedFields()`, and soft deletes. The password-reset tokens and sessions table definitions are preserved unchanged. Existing or ambiguous users migrations are not modified automatically. After all setup completes, the installer runs `php artisan migrate --force` and `php artisan db:seed --force` as its final step.
+It updates the fresh application's default users migration to add `first_name`, nullable `middle_name`, `last_name`, nullable `username`, `active`, a nullable `timezone`, `profile_photo_path`, `lastModifiedFields()`, and soft deletes. The password-reset tokens and sessions table definitions are preserved unchanged. It also replaces the default Laravel `database/factories/UserFactory.php` with one that fills `first_name`, `last_name`, `active`, and `timezone` (defaulting to `Australia/Melbourne`, with an `inactive()` state) so `User::factory()` matches the new schema; a customised factory is not overwritten. Existing or ambiguous users migrations are not modified automatically. After all setup completes, the installer runs `php artisan migrate --force` and `php artisan db:seed --force` as its final step.
 
 The installer publishes the `dcodegroup/activity-log` package migration using its `activity-log-migrations` publish tag, then normalizes it to `0001_01_01_000003_create_activity_logs_tables.php`. It also publishes `config/activity-log.php` and integrates the host `User` model with `HasActivityUser` and `ActivityLoggable`, including a serialized `full_name` attribute, generic user-name and email accessors, and the structured `getActivityLogUser()` payload. Existing activity-log migrations and configuration are preserved and are not duplicated or overwritten on reruns.
 
 The installer also integrates the reusable Laravel Attachments backend. It publishes `config/attachments.php`, publishes and configures Spatie Media Library to use the attachment package's media model and path generator, publishes and normalizes the media, media-category, and annotation migrations to `0001_01_01_000004` through `0001_01_01_000006`, and registers the authenticated attachment routes. It creates a host `AttachmentServiceProvider`, a generic `MediaPolicy`, and adds `HasMediaUser` plus `getMediaUserName()` to the host `User` model. The policy permits authenticated viewing, creation, and updates; destructive actions require an existing host `isAdmin()` method. Review that policy and customize it for the application's authorization model. The attachment backend requires the PHP `imagick` extension. The installer does not provide product-specific attachment screens, categories, annotation workflows, storage credentials, or tenancy rules.
 
-The installer also adds basic permission-based users and roles management. It installs `dcodegroup/laravel-dsg-table`, creates host-owned controllers, form requests, policies, table classes, API resources, a `Role` model, a management provider, and DSG-based users/roles screens. The index screens use `DsgTable` with authenticated host routes and server-side pagination, sorting, searching, and row actions. The user and role create/edit screens use the reusable detail layout pattern, with primary details in the main panel and status, roles, or permissions in the right-hand panel. User forms include profile photo upload, replacement, and removal controls, storing files on Laravel's public disk. Saves redirect to the relevant index with DSG success toasts; validation and server failures remain on the form with an error toast. The generated permissions are `admin-portal-users-*` and `admin-portal-roles-permissions-*` for list/view/create/update/delete operations. It replaces the fresh Laravel `DatabaseSeeder` with the starter seeding logic; running `php artisan db:seed` creates those permissions, an `Admin` role with all of them, and the verified active bootstrap user `forge@dcodegroup.com` with password `Dcode123!!`. Customized `DatabaseSeeder` files are not overwritten. Change or remove that bootstrap credential before using the application outside local development. The screens intentionally omit Embedded Health's user types, facilities, pharmacist data, custom profile fields, welcome-email workflows, and tenancy-specific behavior.
+The installer also adds basic permission-based users and roles management. It installs `dcodegroup/laravel-dsg-table`, creates host-owned controllers, form requests, policies, table classes, API resources, a `Role` model, a management provider, and DSG-based users/roles screens. The index screens use `DsgTable` with authenticated host routes and server-side pagination, sorting, searching, and row actions. The user and role create/edit screens use the reusable detail layout pattern, with primary details in the main panel and status, roles, or permissions in the right-hand panel. User forms include profile photo upload, replacement, and removal controls, storing files on Laravel's public disk. Saves redirect to the relevant index with DSG success toasts; validation and server failures remain on the form with an error toast. The generated permissions are `admin-portal-users-*` and `admin-portal-roles-permissions-*` for list/view/create/update/delete operations. It replaces the fresh Laravel `DatabaseSeeder` with one that calls the generated `PermissionsAndRolesTableSeeder` and `UsersTableSeeder`; running `php artisan db:seed` creates those permissions, an `Admin` role with all of them, and the verified active bootstrap user `forge@dcodegroup.com` with password `Dcode123!!`. Customized `DatabaseSeeder` files are not overwritten. Change or remove that bootstrap credential before using the application outside local development. The screens intentionally omit Embedded Health's user types, facilities, pharmacist data, custom profile fields, welcome-email workflows, and tenancy-specific behavior.
 
 The supported starting point is a Laravel 12 or 13 application with a `package.json` and pnpm available. The installer configures `packageManager` and the pnpm engine, allows the required DSG Vue build script through `pnpm-workspace.yaml`'s `allowBuilds` setting, adds frontend dependencies including the private `@dcodegroup-au/dsg-vue` component library, and configures both `pnpm run dev` and `pnpm run build` to use the generated Vite config. It then runs `pnpm install` followed by `pnpm run build`. An existing yarn or npm `packageManager` declaration is reported as a conflict rather than silently changed. Configure the DCode npm registry and credentials in the host project before installing; credentials are never copied by this package.
 
@@ -57,6 +57,12 @@ The installer also configures `spatie/laravel-login-link` for local development.
 The generated Inertia middleware shares the current application environment, authenticated user and permissions, backend navigation, and DSG breadcrumb data. The application layout renders those breadcrumbs using `DsgBreadcrumb`.
 
 The installer also adds host-owned administrative audit logging. Requests to generated `/admin/*` routes are recorded in `audit_logs`, with configurable six-month retention in `config/auditing.php`; `garbage-collect:audit-logs` is scheduled daily. The audit middleware is permission-model neutral and does not depend on the old project-starter role hierarchy.
+
+The installer also publishes `App\Support\DisplayTime`, which writes times for people to read (`format`, `formatToMinute`, `withZone`, `clock`) in a requested zone, else the signed-in user's `timezone`, else `config('settings.display_timezone')`, else `app.timezone`. Set the application default with `APP_DISPLAY_TIMEZONE` (default `Australia/Melbourne`). The seeded `forge@dcodegroup.com` user is created with the `Australia/Melbourne` timezone. The generated profile page lets users choose their own `timezone` (validated against `DisplayTime::zones()`, with a one-click option to use the browser's zone). The admin user create/edit form and the Fortify profile action accept it too, with the same validation.
+
+The installer installs Laravel Horizon with `php artisan horizon:install` and registers the published `HorizonServiceProvider`. Its `viewHorizon` gate is rewritten to check the `admin-portal-horizon-view` permission (`DcodeStarterKitPermissions::HORIZON_VIEW`), which the seeder creates and grants to the `Admin` role. Horizon requires a Redis queue connection, so review `config/horizon.php` and your queue settings.
+
+The installer creates a `.env.pipelines` file for CI (testing environment, MySQL, Redis cache and sessions, array mailer, sync queue) with a freshly generated `APP_KEY`. `APP_NAME` is read from `.env` or `.env.example` (falling back to the project directory name when it is still `Laravel`), and `APP_URL` and `MAIL_FROM_ADDRESS` are derived from it, for example `https://brexa-job-hub.test` and `hello@brexa-job-hub.test`. An existing `.env.pipelines` is never overwritten. The generated test workflow copies it to `.env` and runs the whole Pest suite in parallel shards (one job per shard, counted by the `PIPELINE_SHARD_COUNT` repository variable) against MariaDB 11.4 and Redis 8.0 service containers. The caller workflows pass the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets to it for pulling those images.
 
 The installer configures Spatie Laravel Health with host-owned `HealthServiceProvider`, `config/health.php`, and health-result migrations. It registers database, cache, Redis, and disk-space checks and exposes the JSON results at the public `health` route. Review the endpoint exposure and health notification settings for the deployment environment.
 
@@ -77,6 +83,7 @@ The command adds these regular Composer dependencies:
 - `dcodegroup/laravel-dsg-table`
 - `dcodegroup/laravel-attachments-backend`
 - `laravel/fortify`
+- `laravel/horizon`
 - `laravel/sanctum`
 - `spatie/cpu-load-health-check`
 - `spatie/laravel-health`
@@ -107,6 +114,37 @@ If permission migrations have already run, review the schema and use Spatie's `p
 The installer also adds the Composer `extra.hooks` configuration used by the DCode project starter to the application's `composer.json`, while preserving unrelated Composer metadata. Composer output is streamed to the terminal. If dependency installation or hook configuration fails, the command stops and returns a failure status; a development dependency failure means the runtime dependencies may already have been installed. Fix the application or Composer configuration and run `php artisan dcode:install` again. Composer safely handles already-installed entries when rerunning the command.
 
 After installation, review the generated `vite.config.ts`, run `pnpm run typecheck`, and review the seeded Admin account before testing authentication. The installer expects the fresh application's `User` model, `DatabaseSeeder`, and `bootstrap/providers.php`; customised Fortify configuration, provider, migrations, seeders, or user models are never silently overwritten. The package does not configure product-specific API routes or assume application tenancy. The bundled browser routes use their own Inertia middleware and standard Fortify-compatible route names.
+
+## GitHub Actions setup
+
+The generated test workflow needs one repository variable and two repository secrets before it will run. They are not created by the installer, so set them once per application repository with the [GitHub CLI](https://cli.github.com) (`gh auth login` first if you have not already). Run the commands from the application's directory, or add `--repo DCODE-GROUP/your-repo` to each.
+
+```bash
+# Number of parallel test shards. A variable, not a secret; it must be a whole number of 1 or more.
+gh variable set PIPELINE_SHARD_COUNT --body 4
+
+# Docker Hub credentials used to pull the MariaDB and Redis service images.
+# Each command prompts for the value, so it is not left in your shell history.
+gh secret set DOCKERHUB_USERNAME
+gh secret set DOCKERHUB_TOKEN
+```
+
+To set them once for every repository in the organisation instead:
+
+```bash
+gh variable set PIPELINE_SHARD_COUNT --org DCODE-GROUP --visibility all --body 4
+gh secret set DOCKERHUB_USERNAME --org DCODE-GROUP --visibility all
+gh secret set DOCKERHUB_TOKEN --org DCODE-GROUP --visibility all
+```
+
+Check what is configured:
+
+```bash
+gh variable list
+gh secret list
+```
+
+`PIPELINE_SHARD_COUNT` is read by the workflow as `vars.PIPELINE_SHARD_COUNT`, so changing it takes effect on the next run without editing any workflow. If it is missing or empty, no test jobs are created. `pull-request.yml` and `tests.yml` pass `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` to `run-tests.yml`, so the secret names above must match. The workflows run on self-hosted runners, so make sure the repository has access to one.
 
 ## Usage
 

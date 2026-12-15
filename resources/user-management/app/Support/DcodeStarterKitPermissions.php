@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use ReflectionClass;
+use ReflectionClassConstant;
+
 final class DcodeStarterKitPermissions
 {
     public const string USERS_VIEW_LIST = 'admin-portal-users-view-list';
@@ -24,20 +27,11 @@ final class DcodeStarterKitPermissions
 
     public const string ROLES_DELETE = 'admin-portal-roles-permissions-delete';
 
+    public const string HORIZON_VIEW = 'admin-portal-horizon-view';
+
     /** @return list<string> */
     public static function all(): array
     {
-        return [
-            self::USERS_VIEW_LIST,
-            self::USERS_VIEW,
-            self::USERS_CREATE,
-            self::USERS_UPDATE,
-            self::USERS_DELETE,
-            self::ROLES_VIEW_LIST,
-            self::ROLES_VIEW,
-            self::ROLES_CREATE,
-            self::ROLES_UPDATE,
-            self::ROLES_DELETE,
-        ];
+        return array_values((new ReflectionClass(self::class))->getConstants(ReflectionClassConstant::IS_PUBLIC));
     }
 }

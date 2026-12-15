@@ -170,14 +170,17 @@ class SetupUserManagement
         $contents = $this->read($path, 'database/seeders/DatabaseSeeder.php');
         $source = dirname(__DIR__, 2).'/resources/user-management/database/seeders/DatabaseSeeder.php';
 
-        if (str_contains($contents, '// Dcode Starter Kit database seeder')) {
+        $isStarterSeeder = str_contains($contents, '// Dcode Starter Kit database seeder');
+        $isInlineStarterSeeder = $isStarterSeeder && str_contains($contents, 'forge@dcodegroup.com');
+
+        if ($isStarterSeeder && ! $isInlineStarterSeeder) {
             return;
         }
 
         $isLegacyStarterSeeder = str_contains($contents, 'DcodeStarterKitSeeder::class')
             || str_contains($contents, 'use Database\\Seeders\\DcodeStarterKitSeeder;');
 
-        if (! $isLegacyStarterSeeder && ! $this->isDefaultDatabaseSeeder($contents)) {
+        if (! $isInlineStarterSeeder && ! $isLegacyStarterSeeder && ! $this->isDefaultDatabaseSeeder($contents)) {
             throw new RuntimeException('Refusing to replace customised database/seeders/DatabaseSeeder.php. Move the starter seeding logic into your existing seeder manually, then rerun.');
         }
 

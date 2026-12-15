@@ -69,6 +69,12 @@ it('installs permission-based user and role management into the host application
         ->and(is_file($directory.'/app/Models/Role.php'))->toBeTrue()
         ->and(file_get_contents($directory.'/app/Models/Role.php'))->toContain('Dcodegroup\\ActivityLog\\Support\\Traits\\LastModifiedBy')
         ->and(file_get_contents($directory.'/app/Models/Role.php'))->toContain('use LastModifiedBy;')
+        ->and(file_get_contents($directory.'/app/Models/Role.php'))->toContain("public const string ADMIN = 'Admin';")
+        ->and(file_get_contents($directory.'/database/factories/RoleFactory.php'))->toContain('public function admin(): static')
+        ->and(file_get_contents($directory.'/database/factories/RoleFactory.php'))->toContain("'name' => Role::ADMIN")
+        ->and(file_get_contents($directory.'/database/seeders/PermissionsAndRolesTableSeeder.php'))->toContain("'name' => Role::ADMIN")
+        ->and(file_get_contents($directory.'/database/seeders/PermissionsAndRolesTableSeeder.php'))->not->toContain("'name' => 'Admin'")
+        ->and(file_get_contents($directory.'/database/seeders/UsersTableSeeder.php'))->toContain("'name' => Role::ADMIN")
         ->and(is_file($directory.'/app/Policies/UserPolicy.php'))->toBeTrue()
         ->and(is_file($directory.'/app/Http/Controllers/Admin/Users/UserController.php'))->toBeTrue()
         ->and(is_file($directory.'/database/seeders/DatabaseSeeder.php'))->toBeTrue()
@@ -79,7 +85,18 @@ it('installs permission-based user and role management into the host application
         ->and(file_get_contents($directory.'/app/Models/User.php'))->toContain('use LastModifiedBy;')
         ->and(is_file($directory.'/database/migrations/9999_12_31_999999_add_last_modified_fields_to_roles_table.php'))->toBeTrue()
         ->and(file_get_contents($directory.'/database/seeders/DatabaseSeeder.php'))->toContain('Dcode Starter Kit database seeder')
-        ->and(file_get_contents($directory.'/database/seeders/DatabaseSeeder.php'))->toContain('forge@dcodegroup.com')
+        ->and(file_get_contents($directory.'/database/seeders/DatabaseSeeder.php'))->toContain('PermissionsAndRolesTableSeeder::class')
+        ->and(file_get_contents($directory.'/database/seeders/DatabaseSeeder.php'))->toContain('UsersTableSeeder::class')
+        ->and(file_get_contents($directory.'/database/seeders/DatabaseSeeder.php'))->not->toContain('forge@dcodegroup.com')
+        ->and(file_get_contents($directory.'/database/seeders/PermissionsAndRolesTableSeeder.php'))->toContain('DcodeStarterKitPermissions::all()')
+        ->and(file_get_contents($directory.'/database/seeders/UsersTableSeeder.php'))->toContain('forge@dcodegroup.com')
+        ->and(file_get_contents($directory.'/database/seeders/UsersTableSeeder.php'))->toContain("'timezone' => 'Australia/Melbourne'")
+        ->and(file_get_contents($directory.'/database/seeders/UsersTableSeeder.php'))->toContain("'email_verified_at' => \$admin->email_verified_at ?? now()")
+        ->and(file_get_contents($directory.'/app/Http/Requests/Admin/User/StoreRequest.php'))->toContain("'timezone' => ['nullable', 'string', Rule::in(DisplayTime::zones())]")
+        ->and(file_get_contents($directory.'/app/Http/Requests/Admin/User/UpdateRequest.php'))->toContain("'timezone' => ['nullable', 'string', Rule::in(DisplayTime::zones())]")
+        ->and(file_get_contents($directory.'/app/Http/Controllers/Admin/Users/UserController.php'))->toContain("'default_timezone' => (string) config('settings.display_timezone')")
+        ->and(file_get_contents($directory.'/resources/js/pages/Admin/Users/CreateEdit.vue'))->toContain('form.timezone')
+        ->and(file_get_contents($directory.'/app/Support/DisplayTime.php'))->toContain('final class DisplayTime')
         ->and(is_file($directory.'/app/Tables/UsersTable.php'))->toBeTrue()
         ->and(is_file($directory.'/app/Tables/RolesTable.php'))->toBeTrue()
         ->and(file_get_contents($directory.'/app/Tables/UsersTable.php'))->toContain("SlotColumn::make('full_name', 'Name')->isSortable(false)->toArray()")
@@ -180,4 +197,30 @@ PHP);
     expect((new SetupUserManagement)->setup($directory, fn () => null))->toBeTrue()
         ->and(file_get_contents($path))->toContain('Dcode Starter Kit database seeder')
         ->and(file_get_contents($path))->not->toContain('DcodeStarterKitSeeder::class');
+});
+
+it('splits an earlier single-class starter seeder into dedicated seeders', function () {
+    $directory = userManagementFixture();
+    $path = $directory.'/database/seeders/DatabaseSeeder.php';
+    file_put_contents($path, <<<'PHP'
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+
+// Dcode Starter Kit database seeder
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        User::query()->firstOrCreate(['email' => 'forge@dcodegroup.com']);
+    }
+}
+PHP);
+
+    expect((new SetupUserManagement)->setup($directory, fn () => null))->toBeTrue()
+        ->and(file_get_contents($path))->toContain('UsersTableSeeder::class')
+        ->and(file_get_contents($path))->not->toContain('forge@dcodegroup.com')
+        ->and(is_file($directory.'/database/seeders/UsersTableSeeder.php'))->toBeTrue();
 });

@@ -90,3 +90,17 @@ it('upgrades an existing application defaults block with the production handler'
         ->and(substr_count((string) file_get_contents($path), 'Model::handleLazyLoadingViolationUsing'))->toBe(1)
         ->and(file_get_contents($path))->toContain("RateLimiter::for('api'");
 });
+
+it('publishes the display timezone setting and upgrades the earlier generated settings file', function () {
+    $this->applicationDefaultsDirectory = applicationDefaultsFixture();
+    mkdir($this->applicationDefaultsDirectory.'/config', 0755, true);
+    $path = $this->applicationDefaultsDirectory.'/config/settings.php';
+    file_put_contents($path, "<?php\n\nreturn [\n    'default_pagination' => 10,\n];\n");
+
+    expect(app(SetupApplicationDefaults::class)->setup($this->applicationDefaultsDirectory, static function (): void {}))->toBeTrue()
+        ->and(file_get_contents($path))->toContain("'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Australia/Melbourne')");
+
+    file_put_contents($path, "<?php\n\nreturn ['default_pagination' => 25];\n");
+
+    expect(app(SetupApplicationDefaults::class)->setup($this->applicationDefaultsDirectory, static function (): void {}))->toBeFalse();
+});
