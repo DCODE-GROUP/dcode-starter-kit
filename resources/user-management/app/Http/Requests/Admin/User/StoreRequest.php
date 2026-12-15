@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\User;
 
+use App\Support\DisplayTime;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,7 @@ class StoreRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'timezone' => ['nullable', 'string', Rule::in(DisplayTime::zones())],
             'active' => ['boolean'],
             'role_ids' => ['array'],
             'role_ids.*' => ['integer', Rule::exists('roles', 'id')],

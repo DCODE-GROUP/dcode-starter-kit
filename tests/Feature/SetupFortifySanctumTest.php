@@ -50,6 +50,8 @@ it('installs the host Fortify and Sanctum foundation', function () {
         ->and(file_get_contents($directory.'/app/Actions/Fortify/UpdateUserProfileInformation.php'))
         ->toContain("'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],")
         ->toContain("store('profile-photos', 'public')")
+        ->toContain("'timezone' => ['nullable', 'string', Rule::in(DisplayTime::zones())]")
+        ->toContain("array_key_exists('timezone', \$input)")
         ->and($messages)->toContain("Fortify and Sanctum foundation configured.\n");
 });
 
