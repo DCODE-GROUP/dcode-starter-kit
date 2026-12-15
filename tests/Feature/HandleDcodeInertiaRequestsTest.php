@@ -33,3 +33,19 @@ it('ships split host controllers for the frontend foundation', function () {
         ->and(is_file($root.'/Settings/PasswordController.php'))->toBeTrue()
         ->and(is_file($root.'/DcodeFrontendController.php'))->toBeFalse();
 });
+
+it('ships a profile page and controller that let users choose their timezone', function () {
+    $root = __DIR__.'/../../resources/frontend';
+    $controller = (string) file_get_contents($root.'/app/Http/Controllers/Settings/ProfileController.php');
+    $page = (string) file_get_contents($root.'/resources/js/pages/Account/Profile.vue');
+    $messages = require __DIR__.'/../../lang/en/messages.php';
+
+    expect($controller)
+        ->toContain("'timezone' => ['nullable', 'string', Rule::in(DisplayTime::zones())]")
+        ->toContain("'default_timezone' => (string) config('settings.display_timezone')")
+        ->and($page)
+        ->toContain('DsgInputSelect')
+        ->toContain('form.timezone')
+        ->toContain("translate('account.timezone.label')")
+        ->and($messages['account']['timezone'])->toHaveKeys(['label', 'hint', 'default', 'use_browser']);
+});

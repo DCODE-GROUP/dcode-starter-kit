@@ -52,7 +52,7 @@ The generated Inertia middleware shares `environment` and `breadcrumbs` props, a
 
 The Activity Log integration also adds a serialized `full_name` attribute to the host `User` model and the `getActivityLogUserName()`, `getActivityLogEmail()`, and `getActivityLogUser()` methods used by activity-log records.
 
-The installer publishes `App\Support\DisplayTime` for writing times in the reader's zone (requested zone, then the signed-in user's `timezone`, then `config('settings.display_timezone')`, then `app.timezone`), adds a nullable `timezone` column to the users table and the user factory, and seeds the bootstrap user with `Australia/Melbourne`. Set the default with `APP_DISPLAY_TIMEZONE`.
+The installer publishes `App\Support\DisplayTime` for writing times in the reader's zone (requested zone, then the signed-in user's `timezone`, then `config('settings.display_timezone')`, then `app.timezone`), adds a nullable `timezone` column to the users table and the user factory, and seeds the bootstrap user with `Australia/Melbourne`. Set the default with `APP_DISPLAY_TIMEZONE`. The generated profile page and `ProfileController` let users choose their own timezone.
 
 The installer adds `laravel/horizon`, runs `horizon:install`, and rewrites the published `HorizonServiceProvider` gate so `viewHorizon` requires the `admin-portal-horizon-view` permission (`DcodeStarterKitPermissions::HORIZON_VIEW`). The seeder grants it to the `Admin` role. Horizon needs a Redis queue connection.
 
