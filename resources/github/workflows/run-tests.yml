@@ -8,13 +8,35 @@ on:
       dockerhubToken:
         required: true
   workflow_dispatch:
+    secrets:
+      dockerhubUser:
+        required: true
+      dockerhubToken:
+        required: true
 
 permissions:
   contents: read
 
 jobs:
+  generate_range:
+    runs-on: self-hosted
+    outputs:
+      numbers: ${{ steps.set_range.outputs.numbers }}
+    steps:
+      - name: Generate number array
+        id: set_range
+        shell: bash
+        run: |
+          RANGE_JSON="$(seq 1 "${{ vars.PIPELINE_SHARD_COUNT }}" | jq -cs '.')"
+          echo "Generated shard range: ${RANGE_JSON}"
+          {
+            echo 'numbers<<EOF'
+            echo "${RANGE_JSON}"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
   tests:
-    name: ${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }} - PHP 8.5
+    needs: generate_range
     runs-on: self-hosted
     timeout-minutes: 20
 
@@ -34,8 +56,8 @@ jobs:
           --health-retries=10
           --health-start-period=10s
         credentials:
-          username: ${{ secrets.dockerhubUser || secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.dockerhubToken || secrets.DOCKERHUB_TOKEN }}
+          username: ${{ secrets.dockerhubUser }}
+          password: ${{ secrets.dockerhubToken }}
       redis:
         image: redis:8.0
         ports:
@@ -47,28 +69,28 @@ jobs:
           --health-retries=5
           --entrypoint redis-server
         credentials:
-          username: ${{ secrets.dockerhubUser || secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.dockerhubToken || secrets.DOCKERHUB_TOKEN }}
+          username: ${{ secrets.dockerhubUser }}
+          password: ${{ secrets.dockerhubToken }}
 
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { suite: "Architecture", shard: 1, shards: 1 }
-          - { suite: "Unit", shard: 1, shards: 1 }
-          - { suite: "Feature", shard: 1, shards: 1 }
+        php: ['8.5']
+        shard: ${{ fromJSON(needs.generate_range.outputs.numbers) }}
+    name: Pest Tests ${{ matrix.shard }}/${{ vars.PIPELINE_SHARD_COUNT }}
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.5'
+          php-version: ${{ matrix.php }}
           tools: composer:v2
           coverage: none
         env:
           runner: self-hosted
-
-      - uses: actions/checkout@v6
 
       - name: Copy .env
         run: php -r "file_exists('.env') || copy('.env.pipelines', '.env');"
@@ -88,8 +110,8 @@ jobs:
       - name: Generate app key
         run: php artisan key:generate
 
-      - name: Test (${{ matrix.suite }} ${{ matrix.shard }}/${{ matrix.shards }})
-        run: vendor/bin/pest --testsuite=${{ matrix.suite }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --colors
+      - name: Test Suite ${{ matrix.shard }} Tests
+        run: vendor/bin/pest --parallel --shard=${{ matrix.shard }}/${{ vars.PIPELINE_SHARD_COUNT }} --colors -c phpunit.xml.dist
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: ${{ job.services.mariadb.ports['3306'] }}
@@ -103,5 +125,5 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: logs-${{ matrix.suite }}-${{ matrix.shard }}
+          name: Test-Artifacts-${{ matrix.shard }}
           path: ./storage/logs
