@@ -34,7 +34,7 @@ The generated authentication, dashboard, profile, and password controllers plus 
 
 The installer also creates `app/Providers/MacroServiceProvider.php`, registers it in `bootstrap/providers.php`, and defines the reusable `Blueprint::lastModifiedFields()` macro. The macro adds nullable `created_by` and `updated_by` foreign keys referencing `users.id`. User and role models receive `Dcodegroup\ActivityLog\Support\Traits\LastModifiedBy` from the Activity Log package, which records the authenticated creator/updater. Existing customised providers are never overwritten.
 
-It updates the fresh application's default users migration to add `first_name`, nullable `middle_name`, `last_name`, nullable `username`, `active`, a nullable `timezone`, `profile_photo_path`, `lastModifiedFields()`, and soft deletes. The password-reset tokens and sessions table definitions are preserved unchanged. It also replaces the default Laravel `database/factories/UserFactory.php` with one that fills `first_name`, `last_name`, and `active` (with an `inactive()` state) (defaulting `timezone` to `Australia/Melbourne`) so `User::factory()` matches the new schema; a customised factory is not overwritten. Existing or ambiguous users migrations are not modified automatically. After all setup completes, the installer runs `php artisan migrate --force` and `php artisan db:seed --force` as its final step.
+It updates the fresh application's default users migration to add `first_name`, nullable `middle_name`, `last_name`, nullable `username`, `active`, a nullable `timezone`, `profile_photo_path`, `lastModifiedFields()`, and soft deletes. The password-reset tokens and sessions table definitions are preserved unchanged. It also replaces the default Laravel `database/factories/UserFactory.php` with one that fills `first_name`, `last_name`, `active`, and `timezone` (defaulting to `Australia/Melbourne`, with an `inactive()` state) so `User::factory()` matches the new schema; a customised factory is not overwritten. Existing or ambiguous users migrations are not modified automatically. After all setup completes, the installer runs `php artisan migrate --force` and `php artisan db:seed --force` as its final step.
 
 The installer publishes the `dcodegroup/activity-log` package migration using its `activity-log-migrations` publish tag, then normalizes it to `0001_01_01_000003_create_activity_logs_tables.php`. It also publishes `config/activity-log.php` and integrates the host `User` model with `HasActivityUser` and `ActivityLoggable`, including a serialized `full_name` attribute, generic user-name and email accessors, and the structured `getActivityLogUser()` payload. Existing activity-log migrations and configuration are preserved and are not duplicated or overwritten on reruns.
 
@@ -114,6 +114,37 @@ If permission migrations have already run, review the schema and use Spatie's `p
 The installer also adds the Composer `extra.hooks` configuration used by the DCode project starter to the application's `composer.json`, while preserving unrelated Composer metadata. Composer output is streamed to the terminal. If dependency installation or hook configuration fails, the command stops and returns a failure status; a development dependency failure means the runtime dependencies may already have been installed. Fix the application or Composer configuration and run `php artisan dcode:install` again. Composer safely handles already-installed entries when rerunning the command.
 
 After installation, review the generated `vite.config.ts`, run `pnpm run typecheck`, and review the seeded Admin account before testing authentication. The installer expects the fresh application's `User` model, `DatabaseSeeder`, and `bootstrap/providers.php`; customised Fortify configuration, provider, migrations, seeders, or user models are never silently overwritten. The package does not configure product-specific API routes or assume application tenancy. The bundled browser routes use their own Inertia middleware and standard Fortify-compatible route names.
+
+## GitHub Actions setup
+
+The generated test workflow needs one repository variable and two repository secrets before it will run. They are not created by the installer, so set them once per application repository with the [GitHub CLI](https://cli.github.com) (`gh auth login` first if you have not already). Run the commands from the application's directory, or add `--repo DCODE-GROUP/your-repo` to each.
+
+```bash
+# Number of parallel test shards. A variable, not a secret; it must be a whole number of 1 or more.
+gh variable set PIPELINE_SHARD_COUNT --body 4
+
+# Docker Hub credentials used to pull the MariaDB and Redis service images.
+# Each command prompts for the value, so it is not left in your shell history.
+gh secret set DOCKERHUB_USERNAME
+gh secret set DOCKERHUB_TOKEN
+```
+
+To set them once for every repository in the organisation instead:
+
+```bash
+gh variable set PIPELINE_SHARD_COUNT --org DCODE-GROUP --visibility all --body 4
+gh secret set DOCKERHUB_USERNAME --org DCODE-GROUP --visibility all
+gh secret set DOCKERHUB_TOKEN --org DCODE-GROUP --visibility all
+```
+
+Check what is configured:
+
+```bash
+gh variable list
+gh secret list
+```
+
+`PIPELINE_SHARD_COUNT` is read by the workflow as `vars.PIPELINE_SHARD_COUNT`, so changing it takes effect on the next run without editing any workflow. If it is missing or empty, no test jobs are created. `pull-request.yml` and `tests.yml` pass `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` to `run-tests.yml`, so the secret names above must match. The workflows run on self-hosted runners, so make sure the repository has access to one.
 
 ## Usage
 
